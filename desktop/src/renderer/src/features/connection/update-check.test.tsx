@@ -1,4 +1,5 @@
 import type { UpdateState } from "@shared/update-state";
+import { onlineManager } from "@tanstack/react-query";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -31,6 +32,7 @@ const show = (
 const press = () => userEvent.click(screen.getByRole("button", { name: "Check now" }));
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -49,6 +51,13 @@ it.each([
   show(() => ({ body }));
   await press();
   expect(await screen.findByText(text)).toBeDefined();
+});
+
+it("still answers when the computer is offline", async () => {
+  onlineManager.setOnline(false);
+  show(() => ({ body: UNREACHABLE }));
+  await press();
+  expect(await screen.findByText(FAILED)).toBeDefined();
 });
 
 it("does not repeat an old answer when the service stops answering", async () => {

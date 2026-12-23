@@ -61,7 +61,7 @@ export const UpdateCheck = () => {
   };
 
   return (
-    <div className="space-y-2">
+    <div>
       <Row
         title={t("Check for updates")}
         text={t("Look for a newer version of the service and this app.")}
@@ -76,12 +76,12 @@ export const UpdateCheck = () => {
           {busy === null ? t("Check now") : t("Checking now")}
         </Button>
       </Row>
-      <div role="status" className="text-sm empty:hidden">
+      <div role="status" className="text-sm">
         {checked && busy === null && (
-          <>
+          <div className="pt-2">
             <p>{serviceResult(service.data, service.isError)}</p>
             {appLine !== null && <p>{appLine}</p>}
-          </>
+          </div>
         )}
       </div>
     </div>

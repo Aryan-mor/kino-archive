@@ -35,6 +35,8 @@ export const useUpdate = () =>
   useQuery({
     queryKey: ["service", "update"],
     queryFn: () => read("/panel/update", updateSchema),
+    // The service can be on this computer, so it is asked without an internet connection too.
+    networkMode: "always",
     refetchInterval: HALF_HOUR_MS,
   });
 
