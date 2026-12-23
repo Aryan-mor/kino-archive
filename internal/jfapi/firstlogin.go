@@ -58,6 +58,11 @@ func (f *FirstLogin) replace(name, password string) error {
 	if !strings.EqualFold(f.login.User, name) {
 		return nil
 	}
+	if _, err := os.Stat(f.file); errors.Is(err, fs.ErrNotExist) {
+		// Someone removed the file to keep the password off the disk.
+		f.login = Login{}
+		return nil
+	}
 	f.login.Password = password
 	if err := f.login.write(f.file); err != nil {
 		// The next start would take the old password over again.

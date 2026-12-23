@@ -116,6 +116,20 @@ func TestANewPasswordReplacesTheFirstOne(t *testing.T) {
 	}
 }
 
+func TestANewPasswordDoesNotBringTheFileBack(t *testing.T) {
+	p := newPanelRig(t)
+	if err := os.Remove(p.file); err != nil {
+		t.Fatal(err)
+	}
+	p.ask(http.StatusOK, http.MethodPost, "/panel/users/"+p.user.ID, `{"password":"another one"}`, nil)
+	if got := p.login.Get(); got != (Login{}) {
+		t.Errorf("the app still shows %+v", got)
+	}
+	if _, err := os.Stat(p.file); !os.IsNotExist(err) {
+		t.Errorf("the removed file is back: %v", err)
+	}
+}
+
 func TestDeletingTheFirstUserRemovesTheFile(t *testing.T) {
 	p := newPanelRig(t)
 	p.ask(http.StatusOK, http.MethodPost, "/panel/users", `{"name":"Sara","password":"long enough","admin":true}`, nil)
