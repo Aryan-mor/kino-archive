@@ -53,6 +53,14 @@ func (c *counting) Run(ctx context.Context, fn func(context.Context, *tg.Client)
 	return c.accounts.Run(ctx, fn)
 }
 
+func TestAPinnedJobKeepsItsAccount(t *testing.T) {
+	users := &counting{accounts: accounts{newWorld(), []int64{guest, owner}}}
+	ctx, err := Pin(tguser.WithUser(t.Context(), guest), users, "1234567")
+	if err != nil || tguser.UserOf(ctx) != guest || len(users.asked) != 0 {
+		t.Fatalf("pinned to %d after asking %v, err %v", tguser.UserOf(ctx), users.asked, err)
+	}
+}
+
 func TestASingleAccountIsUsedWithoutAsking(t *testing.T) {
 	users := &counting{accounts: accounts{newWorld(), []int64{guest}}}
 	ctx, err := Pin(t.Context(), users, "1234567")
