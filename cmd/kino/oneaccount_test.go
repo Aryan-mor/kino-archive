@@ -15,6 +15,7 @@ import (
 	"github.com/gotd/td/bin"
 	"github.com/gotd/td/tg"
 
+	"github.com/Aryan-mor/kino/internal/catalog"
 	"github.com/Aryan-mor/kino/internal/tgpool"
 	"github.com/Aryan-mor/kino/internal/tguser"
 )
@@ -225,6 +226,34 @@ func TestBotsAreMadeAndReusedByOneAccount(t *testing.T) {
 		}
 		users.stayedOn(t, libOwner)
 	})
+}
+
+func TestAMirrorIsChangedByTheAccountThatOwnsIt(t *testing.T) {
+	mirror := catalog.Mirror{ChannelID: testMirror, Title: "Films"}
+	for name, change := range map[string]func(context.Context, botAccounts) error{
+		"made public": func(ctx context.Context, users botAccounts) error {
+			name, err := setMirrorPublic(ctx, users, mirror, true)
+			if err == nil && !strings.HasPrefix(name, "films_") {
+				return fmt.Errorf("the public name is %q", name)
+			}
+			return err
+		},
+		"made private": func(ctx context.Context, users botAccounts) error {
+			_, err := setMirrorPublic(ctx, users, mirror, false)
+			return err
+		},
+		"muted": func(ctx context.Context, users botAccounts) error {
+			return muteChannel(ctx, users, fmt.Sprintf("-100%d", testMirror))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			users := newTwoAccounts()
+			if err := change(t.Context(), users); err != nil {
+				t.Fatal(err)
+			}
+			users.stayedOn(t, libOwner)
+		})
+	}
 }
 
 func testEnv(t *testing.T) string {

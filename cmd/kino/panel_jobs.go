@@ -420,19 +420,7 @@ func mirrorVisibility(r *http.Request, cat *catalog.Catalog, users *tguser.Manag
 		// name and break every link people already have.
 		return map[string]any{"ok": true, "username": current.Username, "link": mirrorLink(current.Username)}, nil
 	}
-	var name string
-	_, err = users.Run(tguser.Prioritise(r.Context()), func(ctx context.Context, api *tg.Client) (any, error) {
-		ch, err := tguser.ResolveChannelInput(ctx, api, strconv.FormatInt(current.ChannelID, 10))
-		if err != nil {
-			return nil, err
-		}
-		if !public {
-			return nil, tgsetup.ClearUsername(ctx, api, ch.ID, ch.AccessHash)
-		}
-		got, err := tgsetup.SetPublicUsername(ctx, api, ch.ID, ch.AccessHash, "", current.Title)
-		name = got
-		return nil, err
-	})
+	name, err := setMirrorPublic(tguser.Prioritise(r.Context()), users, current, public)
 	if err != nil {
 		return nil, err
 	}
@@ -440,6 +428,29 @@ func mirrorVisibility(r *http.Request, cat *catalog.Catalog, users *tguser.Manag
 		return nil, err
 	}
 	return map[string]any{"ok": true, "username": name, "link": mirrorLink(name)}, nil
+}
+
+// setMirrorPublic gives a mirror a public name, or takes its name away. It returns the new name.
+func setMirrorPublic(ctx context.Context, users botAccounts, m catalog.Mirror, public bool) (string, error) {
+	channel := strconv.FormatInt(m.ChannelID, 10)
+	ctx, err := share.Pin(ctx, users, channel)
+	if err != nil {
+		return "", err
+	}
+	name, err := users.Run(ctx, func(ctx context.Context, api *tg.Client) (any, error) {
+		ch, err := tguser.ResolveChannelInput(ctx, api, channel)
+		if err != nil {
+			return "", err
+		}
+		if !public {
+			return "", tgsetup.ClearUsername(ctx, api, ch.ID, ch.AccessHash)
+		}
+		return tgsetup.SetPublicUsername(ctx, api, ch.ID, ch.AccessHash, "", m.Title)
+	})
+	if err != nil {
+		return "", err
+	}
+	return name.(string), nil
 }
 
 func mirrorLink(username string) string {

@@ -23,10 +23,14 @@ var errBusy = errors.New("the account that may own the channel is busy with Tele
 // runs on it. A bot belongs to the account that made it, and an access hash works only for the
 // account that read it, so a job must not change accounts on the way.
 //
-// It takes the account with the most rights in the channel. channel is what a person may type, and
-// empty when there is none yet. When no account has the rights, Telegram refuses the step itself,
-// but an account that is only busy is an error here, before a bot is made on the wrong one.
+// A context that is already pinned stays as it is, so a job can call a step that pins for itself.
+// Otherwise it takes the account with the most rights in the channel. channel is what a person may
+// type, and empty when there is none yet. When no account has the rights, Telegram refuses the step
+// itself, but an account that is only busy is an error here, before a bot is made on the wrong one.
 func Pin(ctx context.Context, users Accounts, channel string) (context.Context, error) {
+	if tguser.UserOf(ctx) != 0 {
+		return ctx, nil
+	}
 	ids := connected(users)
 	if len(ids) == 0 {
 		return nil, errors.New("no account is signed in")
