@@ -407,7 +407,7 @@ func run(ctx context.Context, cfg config.Config, envPath string, wizard *setup.W
 			if users == nil {
 				return errors.New("sign in a Telegram account before a banned mirror can be replaced")
 			}
-			return replaceBannedMirror(ctx, cat, pool, users, m, log)
+			return replaceBannedMirror(ctx, cat, pool, users, cfg.ChannelID, m, log)
 		},
 	}).Run(ctx)
 	if g := hub.Get(); g != nil {
