@@ -200,7 +200,10 @@ export const SwitchDialog = ({ account, onClose }: SwitchDialogProps) => {
         </DialogHeader>
         {isStarted && job ? (
           <>
-            <ProgressSteps lines={job.progress} />
+            {/* The reversed column keeps the newest line in view, and the buttons below stay on screen. */}
+            <div className="flex max-h-60 flex-col-reverse overflow-y-auto">
+              <ProgressSteps lines={job.progress} />
+            </div>
             {hasFailed && (
               <Notice
                 tone="bad"
